@@ -1,0 +1,7 @@
+g++ main.cpp produce.cpp consume.cpp -o assignment
+g++ consumer.cpp -o consumer -pthread
+
+rm -f /dev/shm/shared_mem
+rm -f /dev/shm/sem.sem_empty
+rm -f /dev/shm/sem.sem_full
+rm -f /dev/shm/sem.sem_mutex
