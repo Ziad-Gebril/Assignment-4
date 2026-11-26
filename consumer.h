@@ -1,0 +1,120 @@
+#include <iostream>
+#include <random>
+#include <string>
+#include <unistd.h>
+#include <time.h>
+#include <iomanip>
+#include "data.h"
+#include <semaphore.h>
+#include <deque>
+
+using namespace std;
+
+
+struct Commodity {
+    string name;
+    double price;
+    double avgPrice;
+    deque<double> prices;
+};
+
+void display_dashboard(Commodity prod[], int n)
+{
+    cout << "\033[2J\033[H";// Move cursor to top-left
+
+    cout << "+----------------------+-----------+-------------+\n";
+    cout << "| " << left << setw(20) << "Currency"
+         << " | " << right << setw(9) << "Price"
+         << " | " << setw(11) << "AvgPrice" << " |\n";
+    cout << "+----------------------+-----------+-------------+\n";
+
+    for (int i = 0; i < n; i++)
+    {
+        cout << "| " << left << setw(20) << prod[i].name << " | ";
+
+        int N = prod[i].prices.size();
+
+        if (prod[i].prices.size() >= 2){
+            if (prod[i].prices.back() < prod[i].prices[N-2] )
+                cout << "\033[31m" << "↓";  //Red
+
+            else if (prod[i].prices.back() > prod[i].prices[N-2] )
+                cout << "\033[32m"<< "↑";  //green
+
+        }
+        else
+            cout << "\033[36m";  //Cyan
+
+        cout << right << fixed << setprecision(2)
+             << setw(9) << prod[i].price
+             << "\033[0m";
+
+        cout << " | " << setw(11) << prod[i].avgPrice << " |\n";
+    }
+
+    cout << "+----------------------+-----------+-------------+\n";
+}
+
+
+
+void consume(int n , SharedMemory* shared , buffer* B, sem_t* empty, sem_t* full, sem_t* mutex)
+{
+    Commodity prod[11] = {
+        {"ALUMINIUM", 0.00, 0.00},
+        {"COPPER", 0.00, 0.00},
+        {"COTTON", 0.00, 0.00},
+        {"CRUDEOIL", 0.00, 0.00},
+        {"GOLD", 0.00, 0.00},
+        {"LEAD", 0.00, 0.00},
+        {"MENTHAOIL", 0.00, 0.00},
+        {"NATURALGAS", 0.00, 0.00},
+        {"NICKEL", 0.00, 0.00},
+        {"SILVER", 0.00, 0.00},
+        {"ZINC", 0.00, 0.00}
+    };
+    
+    cout << "Commodity done" << endl;
+
+    while (true) {
+        cout << "before Critical section" << endl;
+        sem_wait(full);
+        sem_wait(mutex);
+        
+        cout << "in Critical section" << endl;
+        buffer product  = B[shared->out];
+        cout << "in Critical section" << endl;
+        shared->out = (shared->out + 1) % n;
+        cout << "in Critical section" << endl;
+
+        sem_post(mutex);
+        sem_post(empty);
+        cout << "after Critical section" << endl;
+            
+            for (int i = 0; i < 11; i++) {
+                if (prod[i].name == product.commodity) {
+            
+                    if (prod[i].prices.size() == 5) {
+                        prod[i].prices.pop_front();
+                    }
+            
+                    prod[i].price = product.value;
+                    prod[i].prices.push_back(product.value);
+            
+                    prod[i].avgPrice = 0;
+                    int N = prod[i].prices.size();
+            
+                    for (int j = 0; j < N; j++) {
+                        prod[i].avgPrice += prod[i].prices[j];
+                    }
+            
+                    prod[i].avgPrice /= N;
+            
+                    break;
+                }
+            }
+
+        
+        cout << "before display" << endl;
+        display_dashboard(prod, 11);
+    }
+}
