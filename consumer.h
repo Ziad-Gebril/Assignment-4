@@ -15,7 +15,9 @@ struct Commodity {
     string name;
     double price;
     double avgPrice;
-    deque<double> prices;
+    double LastAvgPrice = 0.0;
+    deque<double> prices = {0.0};
+    bool last;
 };
 
 void display_dashboard(Commodity prod[], int n)
@@ -35,12 +37,16 @@ void display_dashboard(Commodity prod[], int n)
         int N = prod[i].prices.size();
 
         if (prod[i].prices.size() >= 2){
-            if (prod[i].prices.back() < prod[i].prices[N-2] )
+
+            if ( (prod[i].prices.back() < prod[i].prices[N-2] )  || (prod[i].last == 0 && (prod[i].prices.back() == prod[i].prices[N-2] ))){
                 cout << "\033[31m" << "↓";  //Red
+                prod[i].last = 0;
+            }
 
-            else if (prod[i].prices.back() > prod[i].prices[N-2] )
+            else if (prod[i].prices.back() > prod[i].prices[N-2] || (prod[i].last == 1 && (prod[i].prices.back() == prod[i].prices[N-2] ))){
                 cout << "\033[32m"<< "↑";  //green
-
+                prod[i].last = 0;
+            }
         }
         else
             cout << "\033[36m";  //Cyan
@@ -49,7 +55,23 @@ void display_dashboard(Commodity prod[], int n)
              << setw(9) << prod[i].price
              << "\033[0m";
 
-        cout << " | " << setw(11) << prod[i].avgPrice << " |\n";
+        cout << " | ";
+        
+        if (prod[i].prices.size() >= 2){
+            if ( (prod[i].LastAvgPrice < prod[i].avgPrice )  || (prod[i].last == 0 && (prod[i].prices.back() == prod[i].prices[N-2] ))){
+                cout << "\033[31m" << "↓";  //Red
+                prod[i].last = 0;
+            }
+            else if (prod[i].LastAvgPrice > prod[i].avgPrice || (prod[i].last == 1 && (prod[i].prices.back() == prod[i].prices[N-2] ))){
+                cout << "\033[32m"<< "↑";  //green
+                prod[i].last = 0;
+            }
+        }
+        else
+            cout << "\033[36m";  //Cyan
+    
+
+        cout << setw(11) << prod[i].avgPrice << "\033[0m" << "|\n";
     }
 
     cout << "+----------------------+-----------+-------------+\n";
@@ -92,24 +114,28 @@ void consume(int n , SharedMemory* shared , buffer* B, sem_t* empty, sem_t* full
             
             for (int i = 0; i < 11; i++) {
                 if (prod[i].name == product.commodity) {
-            
-                    if (prod[i].prices.size() == 5) {
-                        prod[i].prices.pop_front();
+                    if(prod[i].prices.back() != product.value){
+
+                        if (prod[i].prices.size() == 5) {
+                            prod[i].prices.pop_front();
+                        }
+                
+                        prod[i].price = product.value;
+                        prod[i].prices.push_back(product.value);
+
+                        prod[i].LastAvgPrice = prod[i].avgPrice;
+                
+                        prod[i].avgPrice = 0;
+                        int N = prod[i].prices.size();
+                
+                        for (int j = 0; j < N; j++) {
+                            prod[i].avgPrice += prod[i].prices[j];
+                        }
+                
+                        prod[i].avgPrice /= N;
+                
+                        break;
                     }
-            
-                    prod[i].price = product.value;
-                    prod[i].prices.push_back(product.value);
-            
-                    prod[i].avgPrice = 0;
-                    int N = prod[i].prices.size();
-            
-                    for (int j = 0; j < N; j++) {
-                        prod[i].avgPrice += prod[i].prices[j];
-                    }
-            
-                    prod[i].avgPrice /= N;
-            
-                    break;
                 }
             }
 

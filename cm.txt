@@ -1,7 +1,23 @@
-g++ main.cpp produce.cpp consume.cpp -o assignment
+g++ producer.cpp -o producer -pthread
 g++ consumer.cpp -o consumer -pthread
 
 rm -f /dev/shm/shared_mem
 rm -f /dev/shm/sem.sem_empty
 rm -f /dev/shm/sem.sem_full
 rm -f /dev/shm/sem.sem_mutex
+
+
+./producer GOLD 500 2.0 1000 5
+./producer SILVER 100 0.8 1200 5
+./producer CRUDEOIL 80 1.0 1400 5
+./producer NATURALGAS 30 0.4 1600 5
+./producer ALUMINIUM 150 1.0 1800 5
+./producer COPPER 200 1.5 2000 5
+./producer NICKEL 250 1.5 2200 5
+./producer LEAD 90 0.8 2400 5
+./producer ZINC 120 1.0 2600 5
+./producer MENTHAOIL 1500 10.0 2800 5
+./producer COTTON 70 0.5 3000 5
+
+
+ps -ef | grep -E '[.]\/(producer|consumer)'
