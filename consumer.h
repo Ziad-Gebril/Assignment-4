@@ -7,6 +7,16 @@
 #include "data.h"
 #include <semaphore.h>
 #include <deque>
+#include <cerrno>
+#include <csignal>
+
+
+volatile sig_atomic_t running = 1;
+
+void handle_signal(int signal) {
+    running = 0;
+}
+
 
 using namespace std;
 
@@ -81,6 +91,7 @@ void display_dashboard(Commodity prod[], int n)
 
 void consume(int n , SharedMemory* shared , buffer* B, sem_t* empty, sem_t* full, sem_t* mutex)
 {
+
     Commodity prod[11] = {
         {"ALUMINIUM", 0.00, 0.00},
         {"COPPER", 0.00, 0.00},
@@ -97,7 +108,7 @@ void consume(int n , SharedMemory* shared , buffer* B, sem_t* empty, sem_t* full
     
     cout << "Commodity done" << endl;
 
-    while (true) {
+    while (running) {
         cout << "before Critical section" << endl;
         sem_wait(full);
         sem_wait(mutex);

@@ -4,19 +4,28 @@
 #include <unistd.h>
 #include <time.h>
 #include <iomanip>
+#include <cerrno>
 
 #include "data.h"
 #include <semaphore.h>
 #include <cstring>
 #include <thread>
 #include <chrono>
+#include <csignal>
 
+
+volatile sig_atomic_t running = 1;
+
+void handle_signal(int signal) {
+    running = 0;
+}
 
 using namespace std;
 
 
 void produce(string P, double M, double seg, int slp, int n, SharedMemory* shared, buffer* B, sem_t* empty, sem_t* full, sem_t* mutex)
 {
+
     std::random_device rd;
     std::mt19937 generator(rd());
     std::normal_distribution<double> distribution(M, seg);
@@ -24,7 +33,7 @@ void produce(string P, double M, double seg, int slp, int n, SharedMemory* share
 
 
 
-    while (true) {
+    while (running) {
         
         double price = distribution(generator);
         struct timespec ts;
@@ -37,13 +46,12 @@ void produce(string P, double M, double seg, int slp, int n, SharedMemory* share
     
     
         sem_wait(empty);
-    
         clock_gettime(CLOCK_REALTIME, &ts);
         now = ts.tv_sec;
         tm = localtime(&now);
         cerr << "[" << put_time(tm, "%m/%d/%Y %H:%M:%S") << "." << setfill('0') << setw(3) << ts.tv_nsec / 1000000 << "] " << P << ": trying to get mutex on shared buffer" << endl;
+
         sem_wait(mutex);
-    
 
         clock_gettime(CLOCK_REALTIME, &ts);
         now = ts.tv_sec;
@@ -68,6 +76,8 @@ void produce(string P, double M, double seg, int slp, int n, SharedMemory* share
         cerr << endl;
         sleep(slp/1000);
     }
+
+    
 }
 
 

@@ -8,6 +8,7 @@
 #include <cerrno>
 #include "data.h"
 #include <semaphore.h>
+#include <csignal>
 
 #define SEM_EMPTY "/sem_empty"
 #define SEM_FULL  "/sem_full"
@@ -18,13 +19,23 @@
 using namespace std;
 
 
+
 int main(int argc, char* argv[])
 {
+    struct sigaction sa{};
+    sa.sa_handler = handle_signal;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
+    
+    sigaction(SIGINT, &sa, nullptr);
+
+
     if (argc != 2) {
         cerr << "Usage: ./consumer <buffer_size>\n";
         return 1;
     }
 
+ 
     int F = start_open_SDM("/shared_mem", O_CREAT | O_EXCL | O_RDWR ,0666);
     bool created = true;
 
@@ -44,9 +55,11 @@ int main(int argc, char* argv[])
     }
     
     cout << "shared done" << endl;
+    
 
     int N = stoi(argv[1]);
 
+    
     if (N <= 0) {
         cerr << "Buffer size must be positive\n";
         close(F);
@@ -64,6 +77,7 @@ int main(int argc, char* argv[])
         }
 
     }
+    
     cout << "ftruncate done" << endl;
 
     void* ptr = mmap(nullptr, length, PROT_READ | PROT_WRITE, MAP_SHARED, F, 0);
@@ -100,6 +114,18 @@ int main(int argc, char* argv[])
 
     munmap(ptr, length);
     close(F);
+    
+    sem_close(empty);
+    sem_close(full);
+    sem_close(mutex);
+    
+    // Consumer owns the shared resources, so it unlinks them.
+    sem_unlink(SEM_EMPTY);
+    sem_unlink(SEM_FULL);
+    sem_unlink(SEM_MUTEX);
+    shm_unlink(SHM_NAME);
+    
+    cout << "Consumer resources cleaned up.\n";
 
     return 0;
 }

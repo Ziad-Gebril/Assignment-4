@@ -11,6 +11,7 @@
 #include <sys/stat.h>        
 #include <fcntl.h>           
 
+
 using namespace std;
 
 struct buffer
@@ -30,7 +31,5 @@ int start_open_SDM(const char *name, int oflag, mode_t mode){
     return shm_open(name, oflag, mode);
 };
 
-
-//shm_unlink(const char *name);
 
 #endif
